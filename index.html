@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Royal Flush Casino - Blackjack</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Cinzel', serif;
+      background: radial-gradient(ellipse at center, #0D4F2F 0%, #062517 50%, #0A0A0A 100%);
+      overflow: hidden;
+      color: #FDF8E7;
+      min-height: 100vh;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+    }
+
+    #ui {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .casino-header {
+      position: absolute;
+      top: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+
+    .casino-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #F4E4BA 0%, #D4AF37 50%, #8B7023 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 5px;
+    }
+
+    .chip-counter {
+      position: absolute;
+      top: 20px;
+      right: 25px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(10, 10, 10, 0.9);
+      padding: 12px 25px;
+      border-radius: 50px;
+      border: 2px solid #D4AF37;
+      pointer-events: auto;
+    }
+
+    .chip-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #D4AF37 0deg, #8B7023 30deg, #D4AF37 60deg, #8B7023 90deg, #D4AF37 120deg, #8B7023 150deg, #D4AF37 180deg, #8B7023 210deg, #D4AF37 240deg, #8B7023 270deg, #D4AF37 300deg, #8B7023 330deg, #D4AF37 360deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      color: #0A0A0A;
+      border: 2px solid #F4E4BA;
+    }
+
+    .chip-amount {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #D4AF37;
+    }
+
+    #bettingPanel {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      pointer-events: auto;
+    }
+
+    .bet-display {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      color: #F4E4BA;
+      letter-spacing: 2px;
+    }
+
+    .bet-display span {
+      font-size: 2rem;
+      color: #D4AF37;
+    }
+
+    .chip-container {
+      display: flex;
+      gap: 12px;
+    }
+
+    .chip {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 1rem;
+      position: relative;
+    }
+
+    .chip::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, transparent 0deg 15deg, rgba(255,255,255,0.1) 15deg 30deg);
+    }
+
+    .chip:hover {
+      transform: translateY(-10px) scale(1.1);
+    }
+
+    .chip-5 { background: linear-gradient(145deg, #E63946, #9D0208); border: 3px solid #FFB4A2; color: #FFB4A2; }
+    .chip-10 { background: linear-gradient(145deg, #3A86FF, #023E8A); border: 3px solid #90E0EF; color: #90E0EF; }
+    .chip-25 { background: linear-gradient(145deg, #2D6A4F, #1B4332); border: 3px solid #95D5B2; color: #95D5B2; }
+    .chip-50 { background: linear-gradient(145deg, #F77F00, #D62828); border: 3px solid #FCBF49; color: #FCBF49; }
+    .chip-100 { background: linear-gradient(145deg, #1A1A2E, #0F0F1A); border: 3px solid #D4AF37; color: #D4AF37; }
+
+    .bet-controls { display: flex; gap: 12px; margin-top: 8px; }
+
+    .btn {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-clear {
+      background: linear-gradient(145deg, #4A4A4A, #2A2A2A);
+      color: #FDF8E7;
+      border: 2px solid #666;
+    }
+
+    .btn-deal {
+      background: linear-gradient(145deg, #D4AF37, #8B7023);
+      color: #0A0A0A;
+      border: 2px solid #F4E4BA;
+      font-size: 1.1rem;
+      padding: 14px 45px;
+    }
+
+    .btn-deal:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(212, 175, 55, 0.4);
+    }
+
+    .btn-deal:disabled {
+      background: linear-gradient(145deg, #4A4A4A, #2A2A2A);
+      border-color: #555;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    #gameControls {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .btn-action {
+      background: rgba(20, 20, 20, 0.9);
+      color: #FDF8E7;
+      border: 2px solid #D4AF37;
+      padding: 15px 28px;
+      min-width: 120px;
+    }
+
+    .btn-action:hover:not(:disabled) {
+      background: linear-gradient(145deg, #D4AF37, #8B7023);
+      color: #0A0A0A;
+      transform: translateY(-3px);
+    }
+
+    .btn-action:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 10, 10, 0.95);
+      padding: 40px 70px;
+      border-radius: 15px;
+      border: 3px solid #D4AF37;
+      font-family: 'Playfair Display', serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      display: none;
+      pointer-events: none;
+      text-align: center;
+      z-index: 100;
+    }
+
+    .message.win { color: #4CAF50; border-color: #4CAF50; }
+    .message.lose { color: #F44336; border-color: #F44336; }
+    .message.push { color: #D4AF37; }
+    .message.blackjack { color: #F4E4BA; font-size: 2.8rem; }
+
+    .message-sub {
+      font-size: 1.1rem;
+      margin-top: 12px;
+      opacity: 0.8;
+    }
+
+    #customizePanel {
+      position: absolute;
+      top: 20px;
+      left: 25px;
+      pointer-events: auto;
+    }
+
+    .customize-btn {
+      background: rgba(20, 20, 20, 0.9);
+      border: 2px solid #D4AF37;
+      color: #D4AF37;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      transition: all 0.3s ease;
+    }
+
+    .customize-btn:hover:not(.locked) {
+      background: #D4AF37;
+      color: #0A0A0A;
+    }
+
+    .customize-btn.locked {
+      border-color: #555;
+      color: #666;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    .customize-btn.locked .lock-icon {
+      display: inline;
+    }
+
+    .customize-btn:not(.locked) .lock-icon {
+      display: none;
+    }
+
+    .customize-btn.locked .unlock-info {
+      display: inline;
+      font-size: 0.7rem;
+      opacity: 0.8;
+    }
+
+    .customize-btn:not(.locked) .unlock-info {
+      display: none;
+    }
+
+    .customize-btn.unlocked {
+      animation: unlockPulse 0.5s ease;
+    }
+
+    @keyframes unlockPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); box-shadow: 0 0 20px rgba(212, 175, 55, 0.6); }
+      100% { transform: scale(1); }
+    }
+
+    #customizeModal {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 15, 15, 0.98);
+      padding: 30px;
+      border-radius: 15px;
+      border: 3px solid #D4AF37;
+      z-index: 200;
+      max-width: 550px;
+      width: 95%;
+      max-height: 85vh;
+      overflow-y: auto;
+      pointer-events: auto;
+    }
+
+    #customizeModal h2 {
+      font-family: 'Playfair Display', serif;
+      color: #D4AF37;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .customize-section { margin-bottom: 20px; }
+    .customize-section h3 { color: #F4E4BA; margin-bottom: 12px; font-size: 0.95rem; }
+
+    .face-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .face-option {
+      background: rgba(255,255,255,0.05);
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .face-option:hover { border-color: #D4AF37; }
+    .face-option.selected { border-color: #D4AF37; background: rgba(212, 175, 55, 0.15); }
+    .face-option span { display: block; font-size: 0.75rem; color: #FDF8E7; margin-top: 5px; }
+
+    .close-modal {
+      position: absolute;
+      top: 12px;
+      right: 15px;
+      background: none;
+      border: none;
+      color: #D4AF37;
+      font-size: 1.8rem;
+      cursor: pointer;
+    }
+
+    #modalOverlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 150;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #333;
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 2px solid #555;
+      color: #aaa;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Cinzel', serif;
+      transition: all 0.3s;
+    }
+
+    .tab-btn.active {
+      background: #D4AF37;
+      border-color: #D4AF37;
+      color: #0A0A0A;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .image-upload-section {
+      margin: 15px 0;
+      padding: 15px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 10px;
+    }
+
+    .image-upload-section h4 {
+      color: #D4AF37;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 10px;
+    }
+
+    .preview-img {
+      width: 60px;
+      height: 80px;
+      border: 2px solid #555;
+      border-radius: 5px;
+      object-fit: cover;
+      background: #222;
+    }
+
+    .upload-btn {
+      background: #333;
+      border: 1px solid #555;
+      color: #FDF8E7;
+      padding: 8px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .upload-btn:hover {
+      background: #444;
+    }
+
+    .clear-img-btn {
+      background: #8B1538;
+      border: none;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 0.7rem;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .info-text {
+      font-size: 0.75rem;
+      color: #888;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+
+    /* MODALE DES RÈGLES */
+    #rulesModal {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 15, 15, 0.98);
+      padding: 30px;
+      border-radius: 15px;
+      border: 3px solid #D4AF37;
+      z-index: 200;
+      max-width: 500px;
+      width: 95%;
+      max-height: 85vh;
+      overflow-y: auto;
+      pointer-events: auto;
+    }
+
+    #rulesModal h2 {
+      font-family: 'Playfair Display', serif;
+      color: #D4AF37;
+      margin-bottom: 20px;
+      text-align: center;
+      font-size: 1.8rem;
+    }
+
+    .rules-content {
+      color: #FDF8E7;
+    }
+
+    .rule-section {
+      margin-bottom: 18px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+    }
+
+    .rule-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+
+    .rule-section h3 {
+      color: #D4AF37;
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .rule-section p {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #ccc;
+    }
+
+    .rule-section ul, .rule-section ol {
+      padding-left: 20px;
+      font-size: 0.85rem;
+      color: #ccc;
+    }
+
+    .rule-section li {
+      margin-bottom: 5px;
+      line-height: 1.4;
+    }
+
+    .rule-section strong {
+      color: #F4E4BA;
+    }
+  </style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="ui">
+  <div class="casino-header">
+    <h1 class="casino-title">Royal Flush Blackjack</h1>
+  </div>
+
+  <div class="chip-counter">
+    <div class="chip-icon">VIP</div>
+    <span class="chip-amount" id="chipCount">1000</span>
+  </div>
+
+  <div id="customizePanel">
+    <button class="customize-btn" id="customizeBtn" onclick="openCustomize()">
+      <span class="lock-icon">[Verrouillé]</span> Personnaliser
+      <span class="unlock-info">(1200 pts)</span>
+    </button>
+  </div>
+
+  <div id="bettingPanel">
+    <div class="bet-display">Mise: <span id="currentBet">0</span></div>
+    <div class="chip-container">
+      <div class="chip chip-5" onclick="addBet(5)">5</div>
+      <div class="chip chip-10" onclick="addBet(10)">10</div>
+      <div class="chip chip-25" onclick="addBet(25)">25</div>
+      <div class="chip chip-50" onclick="addBet(50)">50</div>
+      <div class="chip chip-100" onclick="addBet(100)">100</div>
+    </div>
+    <div class="bet-controls">
+      <button class="btn btn-clear" onclick="clearBet()">Effacer</button>
+      <button class="btn btn-deal" onclick="dealCards()" id="dealBtn" disabled>Distribuer</button>
+    </div>
+  </div>
+
+  <div id="gameControls">
+    <button class="btn btn-action" id="hitBtn" onclick="hit()">Tirer</button>
+    <button class="btn btn-action" id="doubleBtn" onclick="doubleDown()">Doubler</button>
+    <button class="btn btn-action" id="splitBtn" onclick="split()">Split</button>
+    <button class="btn btn-action" id="standBtn" onclick="stand()">Rester</button>
+  </div>
+
+  <div id="message" class="message"></div>
+</div>
+
+<div id="modalOverlay" onclick="closeAllModals()"></div>
+
+<!-- MODALE DES RÈGLES -->
+<div id="rulesModal">
+  <button class="close-modal" onclick="closeRules()">×</button>
+  <h2>Règles du Blackjack</h2>
+
+  <div class="rules-content">
+    <div class="rule-section">
+      <h3>Objectif</h3>
+      <p>Obtenir une main dont la valeur est la plus proche possible de <strong>21</strong> sans la dépasser, tout en battant le croupier.</p>
+    </div>
+
+    <div class="rule-section">
+      <h3>Valeur des cartes</h3>
+      <ul>
+        <li><strong>2-10</strong> : Valeur nominale</li>
+        <li><strong>J, Q, K</strong> : 10 points</li>
+        <li><strong>As</strong> : 1 ou 11 points (au choix)</li>
+      </ul>
+    </div>
+
+    <div class="rule-section">
+      <h3>Déroulement</h3>
+      <ol>
+        <li>Placez votre mise</li>
+        <li>Recevez 2 cartes (le croupier aussi, une cachée)</li>
+        <li>Choisissez votre action</li>
+        <li>Le croupier joue (tire jusqu'à 17+)</li>
+        <li>Comparez les mains</li>
+      </ol>
+    </div>
+
+    <div class="rule-section">
+      <h3>Actions</h3>
+      <ul>
+        <li><strong>Tirer</strong> : Recevoir une carte supplémentaire</li>
+        <li><strong>Rester</strong> : Garder votre main actuelle</li>
+        <li><strong>Doubler</strong> : Doubler la mise, recevoir 1 carte puis rester</li>
+        <li><strong>Split</strong> : Séparer une paire en deux mains</li>
+      </ul>
+    </div>
+
+    <div class="rule-section">
+      <h3>Gains</h3>
+      <ul>
+        <li><strong>Victoire</strong> : 2x la mise</li>
+        <li><strong>Blackjack</strong> (As + 10/J/Q/K) : 2.5x la mise</li>
+        <li><strong>Égalité</strong> : Mise remboursée</li>
+      </ul>
+    </div>
+  </div>
+
+  <button class="btn btn-deal" onclick="closeRules()" style="margin-top: 20px; width: 100%;">Commencer à jouer</button>
+</div>
+<div id="customizeModal">
+  <button class="close-modal" onclick="closeCustomize()">×</button>
+  <h2>Personnaliser les Cartes</h2>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('styles')">Styles</button>
+    <button class="tab-btn" onclick="switchTab('photos')">Photos Perso</button>
+  </div>
+
+  <!-- TAB 1: Styles prédéfinis -->
+  <div id="tab-styles" class="tab-content active">
+    <div class="customize-section">
+      <h3>Style des Figures</h3>
+      <div class="face-options" id="faceOptions">
+        <div class="face-option selected" data-style="classic" onclick="selectFaceStyle('classic')">
+          <div style="font-size: 1.8rem;">K</div>
+          <span>Classique</span>
+        </div>
+        <div class="face-option" data-style="modern" onclick="selectFaceStyle('modern')">
+          <div style="font-size: 1.8rem;">M</div>
+          <span>Moderne</span>
+        </div>
+        <div class="face-option" data-style="minimal" onclick="selectFaceStyle('minimal')">
+          <div style="font-size: 1.8rem;">◆</div>
+          <span>Minimal</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="customize-section">
+      <h3>Dos des Cartes</h3>
+      <div class="face-options" id="backOptions">
+        <div class="face-option selected" data-style="royal" onclick="selectBackStyle('royal')">
+          <div style="font-size: 1.4rem; color: #1a3a6e;">■</div>
+          <span>Royal</span>
+        </div>
+        <div class="face-option" data-style="red" onclick="selectBackStyle('red')">
+          <div style="font-size: 1.4rem; color: #8B1538;">■</div>
+          <span>Rouge</span>
+        </div>
+        <div class="face-option" data-style="green" onclick="selectBackStyle('green')">
+          <div style="font-size: 1.4rem; color: #1B4332;">■</div>
+          <span>Vert</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Photos personnalisées -->
+  <div id="tab-photos" class="tab-content">
+    <p class="info-text" style="margin-bottom: 15px;">
+      Uploadez vos propres images pour les figures. Les images seront affichées sur les cartes Roi, Reine et Valet.
+    </p>
+
+    <div class="image-upload-section">
+      <h4>Roi (K)</h4>
+      <div class="upload-row">
+        <img id="preview-king" class="preview-img" src="" alt="Roi">
+        <label class="upload-btn">
+          Choisir image
+          <input type="file" accept="image/*" onchange="handleImageUpload('king', this)">
+        </label>
+        <button class="clear-img-btn" onclick="clearImage('king')">✕</button>
+      </div>
+    </div>
+
+    <div class="image-upload-section">
+      <h4>Reine (Q)</h4>
+      <div class="upload-row">
+        <img id="preview-queen" class="preview-img" src="" alt="Reine">
+        <label class="upload-btn">
+          Choisir image
+          <input type="file" accept="image/*" onchange="handleImageUpload('queen', this)">
+        </label>
+        <button class="clear-img-btn" onclick="clearImage('queen')">✕</button>
+      </div>
+    </div>
+
+    <div class="image-upload-section">
+      <h4>Valet (J)</h4>
+      <div class="upload-row">
+        <img id="preview-jack" class="preview-img" src="" alt="Valet">
+        <label class="upload-btn">
+          Choisir image
+          <input type="file" accept="image/*" onchange="handleImageUpload('jack', this)">
+        </label>
+        <button class="clear-img-btn" onclick="clearImage('jack')">✕</button>
+      </div>
+    </div>
+
+    <p class="info-text">
+      Astuce: Utilisez des images carrées ou portrait pour un meilleur rendu. Les images sont stockées dans le navigateur.
+    </p>
+  </div>
+</div>
+
+<script>
+  let faceStyle = 'classic';
+  let backStyle = 'royal';
+
+  const customFaceImages = {
+    king: 'img/roi.png',
+    queen: 'img/reine.png',
+    jack: 'img/jack.png'
+  };
+
+  const loadedImages = {
+    king: null,
+    queen: null,
+    jack: null
+  };
+
+  const backColors = {
+    royal: { bg: '#1a3a6e', pattern: '#2a5298' },
+    red: { bg: '#8B1538', pattern: '#B91C4C' },
+    green: { bg: '#1B4332', pattern: '#2D6A4F' }
+  };
+
+  const canvas = document.getElementById('gameCanvas');
+
+  let gl = canvas.getContext('webgl2', { antialias: true })
+        || canvas.getContext('webgl', { antialias: true });
+  let useWebGL = !!gl;
+
+  const textureCanvas = document.createElement('canvas');
+  const ctx = textureCanvas.getContext('2d');
+
+  const offscreenCanvas = document.createElement('canvas');
+  offscreenCanvas.width = 200;
+  offscreenCanvas.height = 290;
+  const offCtx = offscreenCanvas.getContext('2d');
+
+  const cardTextures = new Map();
+  const glTextures = new Map();
+
+  const vertexShaderSource = `
+    attribute vec2 a_position;
+    attribute vec2 a_texCoord;
+
+    uniform vec2 u_resolution;
+    uniform vec2 u_translation;
+    uniform vec2 u_scale;
+    uniform float u_rotation;
+
+    varying vec2 v_texCoord;
+
+    void main() {
+      float c = cos(u_rotation);
+      float s = sin(u_rotation);
+      mat2 rotation = mat2(c, -s, s, c);
+
+      vec2 scaledPos = a_position * u_scale;
+      vec2 rotatedPos = rotation * scaledPos;
+      vec2 position = rotatedPos + u_translation;
+
+      vec2 clipSpace = (position / u_resolution) * 2.0 - 1.0;
+      gl_Position = vec4(clipSpace * vec2(1, -1), 0, 1);
+
+      v_texCoord = a_texCoord;
+    }
+  `;
+
+  const fragmentShaderSource = `
+    precision mediump float;
+
+    varying vec2 v_texCoord;
+
+    uniform sampler2D u_texture;
+    uniform float u_alpha;
+    uniform float u_glow;
+    uniform vec3 u_glowColor;
+    uniform float u_time;
+
+    void main() {
+      vec4 color = texture2D(u_texture, v_texCoord);
+
+      if (u_glow > 0.0) {
+        float dist = distance(v_texCoord, vec2(0.5, 0.5));
+        float glow = u_glow * (1.0 - smoothstep(0.2, 0.6, dist));
+        glow *= 0.5 + 0.5 * sin(u_time * 3.0);
+        color.rgb += u_glowColor * glow;
+      }
+
+      color.a *= u_alpha;
+      gl_FragColor = color;
+    }
+  `;
+
+  let glProgram, posBuffer, texBuffer;
+  let u_resolution, u_translation, u_scale, u_rotation, u_texture, u_alpha, u_glow, u_glowColor, u_time;
+
+  function initWebGL() {
+    if (!gl) return false;
+
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, vertexShaderSource);
+    gl.compileShader(vs);
+    if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+      console.error('Vertex shader error:', gl.getShaderInfoLog(vs));
+      return false;
+    }
+
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, fragmentShaderSource);
+    gl.compileShader(fs);
+    if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+      console.error('Fragment shader error:', gl.getShaderInfoLog(fs));
+      return false;
+    }
+
+    glProgram = gl.createProgram();
+    gl.attachShader(glProgram, vs);
+    gl.attachShader(glProgram, fs);
+    gl.linkProgram(glProgram);
+    if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(glProgram));
+      return false;
+    }
+
+    gl.useProgram(glProgram);
+
+    const a_position = gl.getAttribLocation(glProgram, 'a_position');
+    const a_texCoord = gl.getAttribLocation(glProgram, 'a_texCoord');
+    u_resolution = gl.getUniformLocation(glProgram, 'u_resolution');
+    u_translation = gl.getUniformLocation(glProgram, 'u_translation');
+    u_scale = gl.getUniformLocation(glProgram, 'u_scale');
+    u_rotation = gl.getUniformLocation(glProgram, 'u_rotation');
+    u_texture = gl.getUniformLocation(glProgram, 'u_texture');
+    u_alpha = gl.getUniformLocation(glProgram, 'u_alpha');
+    u_glow = gl.getUniformLocation(glProgram, 'u_glow');
+    u_glowColor = gl.getUniformLocation(glProgram, 'u_glowColor');
+    u_time = gl.getUniformLocation(glProgram, 'u_time');
+
+    posBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -0.5, -0.5,  0.5, -0.5,  -0.5, 0.5,
+      -0.5,  0.5,  0.5, -0.5,   0.5, 0.5
+    ]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(a_position);
+    gl.vertexAttribPointer(a_position, 2, gl.FLOAT, false, 0, 0);
+
+    texBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, texBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      0, 0,  1, 0,  0, 1,
+      0, 1,  1, 0,  1, 1
+    ]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(a_texCoord);
+    gl.vertexAttribPointer(a_texCoord, 2, gl.FLOAT, false, 0, 0);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    console.log('WebGL initialisé avec shaders');
+    return true;
+  }
+
+  useWebGL = initWebGL();
+
+  function createGLTexture(sourceCanvas, key) {
+    if (!useWebGL) return null;
+
+    if (glTextures.has(key)) {
+      return glTextures.get(key);
+    }
+
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceCanvas);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    glTextures.set(key, texture);
+    return texture;
+  }
+
+  function drawSpriteGL(texture, x, y, w, h, rotation = 0, alpha = 1, glow = 0, glowColor = [1, 0.84, 0]) {
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+
+    gl.uniform2f(u_resolution, canvas.width, canvas.height);
+    gl.uniform2f(u_translation, x + w/2, y + h/2);
+    gl.uniform2f(u_scale, w, h);
+    gl.uniform1f(u_rotation, rotation);
+    gl.uniform1f(u_alpha, alpha);
+    gl.uniform1f(u_glow, glow);
+    gl.uniform3fv(u_glowColor, glowColor);
+    gl.uniform1f(u_time, animationTime);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  let deck = [];
+  let playerHands = [[]];
+  let currentHandIndex = 0;
+  let dealerHand = [];
+  let chips = 1000;
+  let currentBet = 0;
+  let gameInProgress = false;
+  let animationTime = 0;
+  let cardAnimations = [];
+
+  let chipParticles = [];
+  const chipColors = [
+  ];
+
+  function startChipRain(intensity = 50) {
+    for (let i = 0; i < intensity; i++) {
+      setTimeout(() => {
+        chipParticles.push({
+          x: Math.random() * canvas.width,
+          y: -50 - Math.random() * 200,
+          vx: (Math.random() - 0.5) * 3,
+          vy: Math.random() * 2 + 3,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: (Math.random() - 0.5) * 0.2,
+          size: 20 + Math.random() * 15,
+          color: chipColors[Math.floor(Math.random() * chipColors.length)],
+          opacity: 1,
+          bounces: 0
+        });
+      }, i * 30);
+    }
+  }
+
+  function updateChipParticles(deltaTime) {
+    chipParticles = chipParticles.filter(chip => {
+      chip.vy += 15 * deltaTime;
+      chip.x += chip.vx;
+      chip.y += chip.vy;
+      chip.rotation += chip.rotationSpeed;
+
+      if (chip.y > canvas.height - chip.size) {
+        chip.y = canvas.height - chip.size;
+        chip.vy *= -0.5;
+        chip.vx *= 0.8;
+        chip.bounces++;
+        if (chip.bounces > 3) {
+          chip.opacity -= 0.1;
+        }
+      }
+
+      if (chip.x < 0 || chip.x > canvas.width - chip.size) {
+        chip.vx *= -0.7;
+        chip.x = Math.max(0, Math.min(canvas.width - chip.size, chip.x));
+      }
+
+      return chip.opacity > 0;
+    });
+  }
+
+  function drawChipParticles() {
+    chipParticles.forEach(chip => {
+      ctx.save();
+      ctx.globalAlpha = chip.opacity;
+      ctx.translate(chip.x + chip.size / 2, chip.y + chip.size / 2);
+      ctx.rotate(chip.rotation);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, chip.size / 2, 0, Math.PI * 2);
+      ctx.fillStyle = chip.color.bg;
+      ctx.fill();
+
+      ctx.strokeStyle = chip.color.border;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.strokeStyle = chip.color.border;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * chip.size * 0.3, Math.sin(angle) * chip.size * 0.3);
+        ctx.lineTo(Math.cos(angle) * chip.size * 0.45, Math.sin(angle) * chip.size * 0.45);
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, chip.size / 4, 0, Math.PI * 2);
+      ctx.fillStyle = chip.color.border;
+      ctx.fill();
+
+      ctx.restore();
+    });
+  }
+
+  const CARD_WIDTH = 100;
+  const CARD_HEIGHT = 145;
+
+  const deckPos = { x: 80, y: 320 };
+  const dealerY = 120;
+  const playerY = 480;
+
+  let tableCanvasCache = null;
+  let tableGLTexture = null;
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    tableCanvasCache = null;
+    if (useWebGL && tableGLTexture) {
+      gl.deleteTexture(tableGLTexture);
+      tableGLTexture = null;
+      glTextures.delete('table');
+    }
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function generateTableTexture() {
+    const tableCanvas = document.createElement('canvas');
+    tableCanvas.width = canvas.width;
+    tableCanvas.height = canvas.height;
+    const tCtx = tableCanvas.getContext('2d');
+
+    tCtx.fillStyle = '#0D4F2F';
+    tCtx.fillRect(0, 0, tableCanvas.width, tableCanvas.height);
+
+    tCtx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+    for (let i = 0; i < tableCanvas.width; i += 4) {
+      for (let j = 0; j < tableCanvas.height; j += 4) {
+        if ((i * j) % 7 < 3) {
+          tCtx.fillRect(i, j, 2, 2);
+        }
+      }
+    }
+
+    tCtx.strokeStyle = '#4E2728';
+    tCtx.lineWidth = 25;
+    tCtx.beginPath();
+    tCtx.arc(tableCanvas.width / 2, tableCanvas.height + 250, tableCanvas.height - 20, Math.PI * 1.12, Math.PI * 1.88);
+    tCtx.stroke();
+
+    tCtx.strokeStyle = '#D4AF37';
+    tCtx.lineWidth = 3;
+    tCtx.beginPath();
+    tCtx.arc(tableCanvas.width / 2, tableCanvas.height + 250, tableCanvas.height - 8, Math.PI * 1.12, Math.PI * 1.88);
+    tCtx.stroke();
+
+    tCtx.fillStyle = 'rgba(212, 175, 55, 0.2)';
+    tCtx.font = '16px Cinzel, serif';
+    tCtx.textAlign = 'center';
+    tCtx.fillText('DEALER', tableCanvas.width / 2, 80);
+
+    tCtx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
+    tCtx.lineWidth = 2;
+    tCtx.setLineDash([12, 6]);
+    tCtx.beginPath();
+    tCtx.arc(tableCanvas.width / 2, playerY + CARD_HEIGHT / 2, 110, 0, Math.PI * 2);
+    tCtx.stroke();
+
+    tableCanvasCache = tableCanvas;
+    return tableCanvas;
+  }
+
+  function generateCardTexture(card, faceUp) {
+    const key = faceUp ? `${card.suit}_${card.value}` : `back_${backStyle}`;
+
+    if (cardTextures.has(key)) {
+      return cardTextures.get(key);
+    }
+
+    const w = 200;
+    const h = 290;
+    offscreenCanvas.width = w;
+    offscreenCanvas.height = h;
+
+    offCtx.clearRect(0, 0, w, h);
+
+    offCtx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    offCtx.shadowBlur = 15;
+    offCtx.shadowOffsetX = 5;
+    offCtx.shadowOffsetY = 5;
+
+    offCtx.beginPath();
+    offCtx.roundRect(5, 5, w - 10, h - 10, 15);
+
+    if (faceUp) {
+      offCtx.fillStyle = '#FFFEF5';
+      offCtx.fill();
+      offCtx.shadowColor = 'transparent';
+
+      offCtx.strokeStyle = '#D4AF37';
+      offCtx.lineWidth = 3;
+      offCtx.stroke();
+
+      const isRed = card.suit === '♥' || card.suit === '♦';
+      offCtx.fillStyle = isRed ? '#C41E3A' : '#1a1a1a';
+
+      offCtx.font = 'bold 36px Georgia, serif';
+      offCtx.textAlign = 'left';
+      offCtx.textBaseline = 'top';
+      offCtx.fillText(card.value, 15, 12);
+
+      offCtx.font = '32px serif';
+      offCtx.fillText(card.suit, 18, 48);
+
+      offCtx.save();
+      offCtx.translate(w - 15, h - 12);
+      offCtx.rotate(Math.PI);
+      offCtx.textAlign = 'left';
+      offCtx.textBaseline = 'top';
+      offCtx.font = 'bold 36px Georgia, serif';
+      offCtx.fillText(card.value, 0, 0);
+      offCtx.font = '32px serif';
+      offCtx.fillText(card.suit, 3, 36);
+      offCtx.restore();
+
+      drawCardCenterOffscreen(w, h, card, isRed);
+
+    } else {
+      const back = backColors[backStyle];
+      offCtx.fillStyle = back.bg;
+      offCtx.fill();
+      offCtx.shadowColor = 'transparent';
+
+      offCtx.strokeStyle = back.pattern;
+      offCtx.lineWidth = 1;
+      const spacing = 20;
+      for (let i = spacing; i < w - spacing; i += spacing) {
+        for (let j = spacing; j < h - spacing; j += spacing) {
+          offCtx.beginPath();
+          offCtx.moveTo(i, j - 7);
+          offCtx.lineTo(i + 7, j);
+          offCtx.lineTo(i, j + 7);
+          offCtx.lineTo(i - 7, j);
+          offCtx.closePath();
+          offCtx.stroke();
+        }
+      }
+
+      offCtx.fillStyle = back.pattern;
+      offCtx.beginPath();
+      offCtx.ellipse(w / 2, h / 2, 40, 55, 0, 0, Math.PI * 2);
+      offCtx.fill();
+      offCtx.fillStyle = back.bg;
+      offCtx.beginPath();
+      offCtx.ellipse(w / 2, h / 2, 28, 42, 0, 0, Math.PI * 2);
+      offCtx.fill();
+
+      offCtx.strokeStyle = '#D4AF37';
+      offCtx.lineWidth = 4;
+      offCtx.beginPath();
+      offCtx.roundRect(10, 10, w - 20, h - 20, 12);
+      offCtx.stroke();
+    }
+
+    const clonedCanvas = document.createElement('canvas');
+    clonedCanvas.width = w;
+    clonedCanvas.height = h;
+    clonedCanvas.getContext('2d').drawImage(offscreenCanvas, 0, 0);
+    cardTextures.set(key, clonedCanvas);
+
+    return clonedCanvas;
+  }
+
+  function drawCardCenterOffscreen(w, h, card, isRed) {
+    const cx = w / 2;
+    const cy = h / 2;
+
+    offCtx.fillStyle = isRed ? '#C41E3A' : '#1a1a1a';
+    offCtx.textAlign = 'center';
+    offCtx.textBaseline = 'middle';
+
+    if (card.value === 'K' || card.value === 'Q' || card.value === 'J') {
+      const type = card.value === 'K' ? 'king' : card.value === 'Q' ? 'queen' : 'jack';
+
+      if (loadedImages[type]) {
+        const img = loadedImages[type];
+        const imgW = w - 50;
+        const imgH = h - 100;
+        const imgX = 25;
+        const imgY = 55;
+        offCtx.drawImage(img, imgX, imgY, imgW, imgH);
+        offCtx.strokeStyle = isRed ? '#C41E3A' : '#1a1a1a';
+        offCtx.lineWidth = 3;
+        offCtx.strokeRect(imgX, imgY, imgW, imgH);
+      } else {
+        offCtx.font = 'bold 70px Georgia, serif';
+        offCtx.fillText(card.value, cx, cy - 15);
+        offCtx.font = '50px serif';
+        offCtx.fillText(card.suit, cx, cy + 45);
+      }
+    } else if (card.value === 'A') {
+      offCtx.font = '90px serif';
+      offCtx.fillText(card.suit, cx, cy);
+    } else {
+      const num = parseInt(card.value) || 10;
+      offCtx.font = '38px serif';
+      const positions = getPipPositions(num);
+      positions.forEach(pos => {
+        offCtx.fillText(card.suit, cx + pos.x * 1.5, cy + pos.y * 1.5);
+      });
+    }
+  }
+
+  function invalidateTextureCache() {
+    cardTextures.forEach((canvas, key) => {
+      if (key.startsWith('back_') || key.includes('K') || key.includes('Q') || key.includes('J')) {
+        cardTextures.delete(key);
+        if (useWebGL && glTextures.has(key)) {
+          gl.deleteTexture(glTextures.get(key));
+          glTextures.delete(key);
+        }
+      }
+    });
+  }
+
+  function preloadCustomImages() {
+    ['king', 'queen', 'jack'].forEach(type => {
+      const src = customFaceImages[type];
+      if (src) {
+        const img = new Image();
+        img.onload = () => {
+          loadedImages[type] = img;
+          const preview = document.getElementById(`preview-${type}`);
+          if (preview) preview.src = src;
+        };
+        img.onerror = () => {
+          console.warn(`Impossible de charger l'image: ${src}`);
+          customFaceImages[type] = null;
+        };
+        img.src = src;
+      }
+    });
+  }
+
+  function handleImageUpload(type, input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target.result;
+      customFaceImages[type] = base64;
+
+      const img = new Image();
+      img.onload = () => {
+        loadedImages[type] = img;
+      };
+      img.src = base64;
+
+      document.getElementById(`preview-${type}`).src = base64;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImage(type) {
+    customFaceImages[type] = null;
+    loadedImages[type] = null;
+    document.getElementById(`preview-${type}`).src = '';
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+    document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+  }
+
+  function getPipPositions(num) {
+    const positions = [];
+    const vGap = 38;
+    const hGap = 22;
+
+    switch(num) {
+      case 2:
+        positions.push({x: 0, y: -vGap}, {x: 0, y: vGap});
+        break;
+      case 3:
+        positions.push({x: 0, y: -vGap}, {x: 0, y: 0}, {x: 0, y: vGap});
+        break;
+      case 4:
+        positions.push({x: -hGap, y: -vGap}, {x: hGap, y: -vGap}, {x: -hGap, y: vGap}, {x: hGap, y: vGap});
+        break;
+      case 5:
+        positions.push({x: -hGap, y: -vGap}, {x: hGap, y: -vGap}, {x: 0, y: 0}, {x: -hGap, y: vGap}, {x: hGap, y: vGap});
+        break;
+      case 6:
+        positions.push({x: -hGap, y: -vGap}, {x: hGap, y: -vGap}, {x: -hGap, y: 0}, {x: hGap, y: 0}, {x: -hGap, y: vGap}, {x: hGap, y: vGap});
+        break;
+      case 7:
+        positions.push({x: -hGap, y: -vGap}, {x: hGap, y: -vGap}, {x: 0, y: -vGap/2}, {x: -hGap, y: 0}, {x: hGap, y: 0}, {x: -hGap, y: vGap}, {x: hGap, y: vGap});
+        break;
+      case 8:
+        positions.push({x: -hGap, y: -vGap}, {x: hGap, y: -vGap}, {x: 0, y: -vGap/2}, {x: -hGap, y: 0}, {x: hGap, y: 0}, {x: 0, y: vGap/2}, {x: -hGap, y: vGap}, {x: hGap, y: vGap});
+        break;
+      case 9:
+        positions.push({x: -hGap, y: -vGap}, {x: hGap, y: -vGap}, {x: -hGap, y: -vGap/3}, {x: hGap, y: -vGap/3}, {x: 0, y: 0}, {x: -hGap, y: vGap/3}, {x: hGap, y: vGap/3}, {x: -hGap, y: vGap}, {x: hGap, y: vGap});
+        break;
+      case 10:
+        positions.push({x: -hGap, y: -vGap}, {x: hGap, y: -vGap}, {x: 0, y: -vGap*0.6}, {x: -hGap, y: -vGap/3}, {x: hGap, y: -vGap/3}, {x: -hGap, y: vGap/3}, {x: hGap, y: vGap/3}, {x: 0, y: vGap*0.6}, {x: -hGap, y: vGap}, {x: hGap, y: vGap});
+        break;
+    }
+    return positions;
+  }
+
+  function easeOutBack(t) {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  let lastFrameTime = 0;
+
+  function render(currentTime = 0) {
+    const deltaTime = (currentTime - lastFrameTime) / 1000;
+    lastFrameTime = currentTime;
+    animationTime += deltaTime || 0.016;
+
+    cardAnimations.forEach(anim => {
+      if (anim.progress < 1) {
+        anim.progress += deltaTime * 1.5;
+        if (anim.progress > 1) anim.progress = 1;
+      }
+    });
+
+    updateChipParticles(deltaTime);
+
+    if (useWebGL) {
+      renderWithWebGL();
+    } else {
+      renderWithCanvas2D();
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  function renderWithWebGL() {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.05, 0.31, 0.18, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    if (!tableCanvasCache) {
+      generateTableTexture();
+    }
+    if (tableCanvasCache && !tableGLTexture) {
+      tableGLTexture = createGLTexture(tableCanvasCache, 'table');
+    }
+    if (tableGLTexture) {
+      drawSpriteGL(tableGLTexture, 0, 0, canvas.width, canvas.height);
+    }
+
+    drawDeckGL();
+
+    const centerX = canvas.width / 2;
+    const dealerSpacing = 60;
+
+    const dealerStartX = centerX - (dealerHand.length - 1) * dealerSpacing / 2 - CARD_WIDTH / 2;
+    dealerHand.forEach((card, i) => {
+      const faceUp = i > 0 || !gameInProgress;
+      drawCardGL(card, faceUp, dealerStartX + i * dealerSpacing, dealerY,
+        cardAnimations.find(a => a.owner === 'dealer' && a.index === i), i);
+    });
+
+    playerHands.forEach((hand, h) => {
+      const handOffset = playerHands.length > 1 ? (h - 0.5) * 180 : 0;
+      const startX = centerX - (hand.length - 1) * dealerSpacing / 2 - CARD_WIDTH / 2 + handOffset;
+      hand.forEach((card, i) => {
+        drawCardGL(card, true, startX + i * dealerSpacing, playerY,
+          cardAnimations.find(a => a.owner === 'player' && a.handIndex === h && a.index === i), i + h * 10);
+      });
+    });
+
+    drawChipParticlesGL();
+  }
+
+  function drawDeckGL() {
+    const deckScale = 0.35;
+    const numCards = Math.min(deck.length, 8);
+    const backCanvas = generateCardTexture({}, false);
+    const backTexture = createGLTexture(backCanvas, 'back_' + backStyle);
+
+    for (let i = numCards - 1; i >= 0; i--) {
+      drawSpriteGL(
+        backTexture,
+        deckPos.x - i * 1.5, deckPos.y - i * 1.5,
+        CARD_WIDTH * deckScale * 2, CARD_HEIGHT * deckScale * 2
+      );
+    }
+  }
+
+  function drawCardGL(card, faceUp, targetX, targetY, anim, index) {
+    const cardCanvas = generateCardTexture(card, faceUp);
+    const key = faceUp ? `${card.suit}_${card.value}` : `back_${backStyle}`;
+    const texture = createGLTexture(cardCanvas, key);
+
+    let x = targetX, y = targetY, scale = 1, rotation = 0, glow = 0;
+
+    if (anim && anim.progress < 1) {
+      const p = easeOutBack(anim.progress);
+      const pSmooth = easeOutCubic(anim.progress);
+      x = lerp(deckPos.x, targetX, pSmooth);
+      y = lerp(deckPos.y, targetY, pSmooth) - Math.sin(pSmooth * Math.PI) * 120;
+      scale = lerp(0.35, 1.0, p);
+      rotation = pSmooth * Math.PI * 3;
+    } else {
+      y = targetY + Math.sin(animationTime * 1.5 + index * 0.8) * 2;
+      rotation = Math.sin(animationTime * 0.8 + index) * 0.015;
+    }
+
+    drawSpriteGL(texture, x, y, CARD_WIDTH * scale, CARD_HEIGHT * scale, rotation, 1, glow, [1, 0.84, 0]);
+  }
+
+  function drawChipParticlesGL() {
+    if (chipParticles.length === 0) return;
+
+    textureCanvas.width = canvas.width;
+    textureCanvas.height = canvas.height;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    chipParticles.forEach(chip => {
+      ctx.save();
+      ctx.globalAlpha = chip.opacity;
+      ctx.translate(chip.x + chip.size / 2, chip.y + chip.size / 2);
+      ctx.rotate(chip.rotation);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, chip.size / 2, 0, Math.PI * 2);
+      ctx.fillStyle = chip.color.bg;
+      ctx.fill();
+      ctx.strokeStyle = chip.color.border;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * chip.size * 0.3, Math.sin(angle) * chip.size * 0.3);
+        ctx.lineTo(Math.cos(angle) * chip.size * 0.45, Math.sin(angle) * chip.size * 0.45);
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, chip.size / 4, 0, Math.PI * 2);
+      ctx.fillStyle = chip.color.border;
+      ctx.fill();
+
+      ctx.restore();
+    });
+
+    const chipsTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, chipsTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textureCanvas);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    drawSpriteGL(chipsTexture, 0, 0, canvas.width, canvas.height, 0, 1, 0);
+    gl.deleteTexture(chipsTexture);
+  }
+
+  function renderWithCanvas2D() {
+    const ctx2d = canvas.getContext('2d');
+    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (!tableCanvasCache) generateTableTexture();
+    if (tableCanvasCache) ctx2d.drawImage(tableCanvasCache, 0, 0);
+
+    const backCanvas = generateCardTexture({}, false);
+    const deckScale = 0.35;
+    for (let i = Math.min(deck.length, 8) - 1; i >= 0; i--) {
+      ctx2d.drawImage(backCanvas, deckPos.x - i * 1.5, deckPos.y - i * 1.5,
+        CARD_WIDTH * deckScale * 2, CARD_HEIGHT * deckScale * 2);
+    }
+
+    const centerX = canvas.width / 2;
+    const dealerSpacing = 60;
+
+    const dealerStartX = centerX - (dealerHand.length - 1) * dealerSpacing / 2 - CARD_WIDTH / 2;
+    dealerHand.forEach((card, i) => {
+      const faceUp = i > 0 || !gameInProgress;
+      drawCard2D(ctx2d, card, faceUp, dealerStartX + i * dealerSpacing, dealerY,
+        cardAnimations.find(a => a.owner === 'dealer' && a.index === i), i);
+    });
+
+    playerHands.forEach((hand, h) => {
+      const handOffset = playerHands.length > 1 ? (h - 0.5) * 180 : 0;
+      const startX = centerX - (hand.length - 1) * dealerSpacing / 2 - CARD_WIDTH / 2 + handOffset;
+      hand.forEach((card, i) => {
+        drawCard2D(ctx2d, card, true, startX + i * dealerSpacing, playerY,
+          cardAnimations.find(a => a.owner === 'player' && a.handIndex === h && a.index === i), i);
+      });
+    });
+
+    drawChipParticles2D(ctx2d);
+  }
+
+  function drawCard2D(ctx2d, card, faceUp, targetX, targetY, anim, index) {
+    const cardCanvas = generateCardTexture(card, faceUp);
+    let x = targetX, y = targetY, scale = 1, rotation = 0;
+
+    if (anim && anim.progress < 1) {
+      const p = easeOutBack(anim.progress);
+      const pSmooth = easeOutCubic(anim.progress);
+      x = lerp(deckPos.x, targetX, pSmooth);
+      y = lerp(deckPos.y, targetY, pSmooth) - Math.sin(pSmooth * Math.PI) * 120;
+      scale = lerp(0.35, 1.0, p);
+      rotation = pSmooth * Math.PI * 3;
+    } else {
+      y = targetY + Math.sin(animationTime * 1.5 + index * 0.8) * 2;
+      rotation = Math.sin(animationTime * 0.8 + index) * 0.015;
+    }
+
+    ctx2d.save();
+    ctx2d.translate(x + CARD_WIDTH * scale / 2, y + CARD_HEIGHT * scale / 2);
+    ctx2d.rotate(rotation);
+    ctx2d.drawImage(cardCanvas, -CARD_WIDTH * scale / 2, -CARD_HEIGHT * scale / 2, CARD_WIDTH * scale, CARD_HEIGHT * scale);
+    ctx2d.restore();
+  }
+
+  function drawChipParticles2D(ctx2d) {
+    chipParticles.forEach(chip => {
+      ctx2d.save();
+      ctx2d.globalAlpha = chip.opacity;
+      ctx2d.translate(chip.x + chip.size / 2, chip.y + chip.size / 2);
+      ctx2d.rotate(chip.rotation);
+
+      ctx2d.beginPath();
+      ctx2d.arc(0, 0, chip.size / 2, 0, Math.PI * 2);
+      ctx2d.fillStyle = chip.color.bg;
+      ctx2d.fill();
+      ctx2d.strokeStyle = chip.color.border;
+      ctx2d.lineWidth = 3;
+      ctx2d.stroke();
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        ctx2d.beginPath();
+        ctx2d.moveTo(Math.cos(angle) * chip.size * 0.3, Math.sin(angle) * chip.size * 0.3);
+        ctx2d.lineTo(Math.cos(angle) * chip.size * 0.45, Math.sin(angle) * chip.size * 0.45);
+        ctx2d.stroke();
+      }
+
+      ctx2d.beginPath();
+      ctx2d.arc(0, 0, chip.size / 4, 0, Math.PI * 2);
+      ctx2d.fillStyle = chip.color.border;
+      ctx2d.fill();
+
+      ctx2d.restore();
+    });
+  }
+
+  function createDeck() {
+    const suits = ['♠', '♥', '♦', '♣'];
+    const values = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    deck = [];
+
+    for (const suit of suits) {
+      for (let j = 0; j < values.length; j++) {
+        deck.push({
+          suit: suit,
+          value: values[j],
+          isRed: suit === '♥' || suit === '♦',
+          numValue: j === 0 ? 11 : (j >= 10 ? 10 : j + 1)
+        });
+      }
+    }
+
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+  }
+
+  function calculateScore(hand) {
+    let score = 0;
+    let aces = 0;
+
+    for (const card of hand) {
+      score += card.numValue;
+      if (card.value === 'A') aces++;
+    }
+
+    while (score > 21 && aces > 0) {
+      score -= 10;
+      aces--;
+    }
+
+    return score;
+  }
+
+  function showMessage(text, className, subText = '') {
+    const msg = document.getElementById('message');
+    msg.innerHTML = text + (subText ? `<div class="message-sub">${subText}</div>` : '');
+    msg.className = 'message ' + className;
+    msg.style.display = 'block';
+    setTimeout(() => { msg.style.display = 'none'; }, 3500);
+  }
+
+  function addBet(amount) {
+    if (gameInProgress) return;
+    if (chips >= amount) {
+      currentBet += amount;
+      document.getElementById('currentBet').textContent = currentBet;
+      updateDealButton();
+    }
+  }
+
+  function clearBet() {
+    if (gameInProgress) return;
+    currentBet = 0;
+    document.getElementById('currentBet').textContent = currentBet;
+    updateDealButton();
+  }
+
+  function updateDealButton() {
+    document.getElementById('dealBtn').disabled = currentBet === 0 || currentBet > chips;
+  }
+
+  function updateChipDisplay() {
+    document.getElementById('chipCount').textContent = chips;
+    updateCustomizeButton();
+  }
+
+  function dealCards() {
+    if (currentBet === 0 || currentBet > chips) return;
+
+    chips -= currentBet;
+    updateChipDisplay();
+
+    createDeck();
+    playerHands = [[]];
+    currentHandIndex = 0;
+    dealerHand = [];
+    cardAnimations = [];
+    gameInProgress = true;
+
+    document.getElementById('bettingPanel').style.display = 'none';
+    document.getElementById('gameControls').style.display = 'flex';
+
+    setTimeout(() => {
+      playerHands[0].push(deck.pop());
+      cardAnimations.push({ owner: 'player', handIndex: 0, index: 0, progress: 0 });
+    }, 200);
+
+    setTimeout(() => {
+      dealerHand.push(deck.pop());
+      cardAnimations.push({ owner: 'dealer', index: 0, progress: 0 });
+    }, 700);
+
+    setTimeout(() => {
+      playerHands[0].push(deck.pop());
+      cardAnimations.push({ owner: 'player', handIndex: 0, index: 1, progress: 0 });
+    }, 1200);
+
+    setTimeout(() => {
+      dealerHand.push(deck.pop());
+      cardAnimations.push({ owner: 'dealer', index: 1, progress: 0 });
+      checkInitialConditions();
+    }, 1700);
+  }
+
+  function checkInitialConditions() {
+    const playerScore = calculateScore(playerHands[0]);
+
+    const canSplit = playerHands[0].length === 2 &&
+      playerHands[0][0].numValue === playerHands[0][1].numValue &&
+      chips >= currentBet;
+    document.getElementById('splitBtn').disabled = !canSplit;
+    document.getElementById('doubleBtn').disabled = chips < currentBet;
+    document.getElementById('hitBtn').disabled = false;
+    document.getElementById('standBtn').disabled = false;
+
+    if (playerScore === 21) {
+      const dealerScore = calculateScore(dealerHand);
+      if (dealerScore === 21) {
+        setTimeout(() => {
+          gameInProgress = false;
+          chips += currentBet;
+          updateChipDisplay();
+          showMessage('ÉGALITÉ', 'push', 'Double Blackjack');
+          endGame();
+        }, 1200);
+      } else {
+        setTimeout(() => {
+          showMessage('BLACKJACK!', 'blackjack', 'Gain 3:2');
+          gameInProgress = false;
+          chips += Math.floor(currentBet * 2.5);
+          updateChipDisplay();
+          endGame();
+        }, 1200);
+      }
+    }
+  }
+
+  function hit() {
+    const hand = playerHands[currentHandIndex];
+    hand.push(deck.pop());
+    cardAnimations.push({
+      owner: 'player',
+      handIndex: currentHandIndex,
+      index: hand.length - 1,
+      progress: 0
+    });
+
+    document.getElementById('doubleBtn').disabled = true;
+    document.getElementById('splitBtn').disabled = true;
+
+    setTimeout(() => {
+      const score = calculateScore(hand);
+      if (score > 21) {
+        if (currentHandIndex < playerHands.length - 1) {
+          currentHandIndex++;
+        } else {
+          showMessage('BUST!', 'lose', 'Dépassé 21');
+          setTimeout(endGame, 1500);
+        }
+      } else if (score === 21) {
+        if (currentHandIndex < playerHands.length - 1) {
+          currentHandIndex++;
+        } else {
+          setTimeout(stand, 800);
+        }
+      }
+    }, 600);
+  }
+
+  function doubleDown() {
+    if (chips < currentBet) return;
+
+    chips -= currentBet;
+    currentBet *= 2;
+    updateChipDisplay();
+
+    const hand = playerHands[currentHandIndex];
+    hand.push(deck.pop());
+    cardAnimations.push({
+      owner: 'player',
+      handIndex: currentHandIndex,
+      index: hand.length - 1,
+      progress: 0
+    });
+
+    document.getElementById('hitBtn').disabled = true;
+    document.getElementById('doubleBtn').disabled = true;
+    document.getElementById('splitBtn').disabled = true;
+    document.getElementById('standBtn').disabled = true;
+
+    setTimeout(() => {
+      const score = calculateScore(hand);
+      if (score > 21) {
+        showMessage('BUST!', 'lose', 'Double perdu');
+        setTimeout(endGame, 1500);
+      } else {
+        setTimeout(stand, 800);
+      }
+    }, 700);
+  }
+
+  function split() {
+    if (chips < currentBet) return;
+
+    chips -= currentBet;
+    updateChipDisplay();
+
+    const card1 = playerHands[0][0];
+    const card2 = playerHands[0][1];
+    playerHands = [[card1], [card2]];
+    cardAnimations = cardAnimations.filter(a => a.owner !== 'player');
+
+    setTimeout(() => {
+      playerHands[0].push(deck.pop());
+      cardAnimations.push({ owner: 'player', handIndex: 0, index: 0, progress: 0 });
+      cardAnimations.push({ owner: 'player', handIndex: 0, index: 1, progress: 0 });
+    }, 300);
+
+    setTimeout(() => {
+      playerHands[1].push(deck.pop());
+      cardAnimations.push({ owner: 'player', handIndex: 1, index: 0, progress: 0 });
+      cardAnimations.push({ owner: 'player', handIndex: 1, index: 1, progress: 0 });
+      currentHandIndex = 0;
+      document.getElementById('splitBtn').disabled = true;
+    }, 800);
+  }
+
+  function stand() {
+    if (currentHandIndex < playerHands.length - 1) {
+      currentHandIndex++;
+      document.getElementById('hitBtn').disabled = false;
+      document.getElementById('standBtn').disabled = false;
+      return;
+    }
+
+    gameInProgress = false;
+    document.getElementById('hitBtn').disabled = true;
+    document.getElementById('standBtn').disabled = true;
+    document.getElementById('doubleBtn').disabled = true;
+    document.getElementById('splitBtn').disabled = true;
+
+    dealerPlay();
+  }
+
+  function dealerPlay() {
+    setTimeout(() => {
+      const dealerScore = calculateScore(dealerHand);
+
+      if (dealerScore < 17) {
+        dealerHand.push(deck.pop());
+        cardAnimations.push({ owner: 'dealer', index: dealerHand.length - 1, progress: 0 });
+        setTimeout(dealerPlay, 900);
+      } else {
+        setTimeout(determineWinner, 700);
+      }
+    }, 800);
+  }
+
+  function determineWinner() {
+    const dealerScore = calculateScore(dealerHand);
+    let totalWin = 0;
+    let playerHas21 = false;
+
+    playerHands.forEach((hand) => {
+      const playerScore = calculateScore(hand);
+      const handBet = currentBet / playerHands.length;
+
+      if (playerScore > 21) {
+      } else if (dealerScore > 21 || playerScore > dealerScore) {
+        totalWin += handBet * 2;
+        if (playerScore === 21) playerHas21 = true;
+      } else if (playerScore === dealerScore) {
+        totalWin += handBet;
+      }
+    });
+
+    chips += totalWin;
+    const net = totalWin - currentBet;
+
+    if (net > 0) {
+      showMessage('VICTOIRE!', 'win', `+${net} jetons`);
+      if (playerHas21) {
+        startChipRain(40);
+      }
+    } else if (net === 0) {
+      showMessage('ÉGALITÉ', 'push');
+    } else {
+      showMessage('PERDU', 'lose', `${net} jetons`);
+    }
+
+    updateChipDisplay();
+    endGame();
+  }
+
+  function endGame() {
+    gameInProgress = false;
+
+    setTimeout(() => {
+      document.getElementById('gameControls').style.display = 'none';
+      document.getElementById('bettingPanel').style.display = 'flex';
+
+      currentBet = 0;
+      document.getElementById('currentBet').textContent = currentBet;
+      updateDealButton();
+
+      if (chips <= 0) {
+        showMessage('FAILLITE!', 'lose', 'Rechargement...');
+        setTimeout(() => {
+          chips = 1000;
+          updateChipDisplay();
+        }, 2000);
+      }
+    }, 4000);
+  }
+
+  const CUSTOMIZE_UNLOCK_THRESHOLD = 1200;
+  let customizeUnlocked = false;
+
+  function updateCustomizeButton() {
+    const btn = document.getElementById('customizeBtn');
+    const wasLocked = btn.classList.contains('locked');
+
+    if (chips >= CUSTOMIZE_UNLOCK_THRESHOLD) {
+      btn.classList.remove('locked');
+      if (wasLocked && !customizeUnlocked) {
+        btn.classList.add('unlocked');
+        customizeUnlocked = true;
+        setTimeout(() => btn.classList.remove('unlocked'), 500);
+      }
+    } else {
+      btn.classList.add('locked');
+      customizeUnlocked = false;
+    }
+  }
+
+  function openCustomize() {
+    if (chips < CUSTOMIZE_UNLOCK_THRESHOLD) {
+      showMessage('VERROUILLÉ', 'lose', `Atteignez ${CUSTOMIZE_UNLOCK_THRESHOLD} jetons pour débloquer`);
+      return;
+    }
+    document.getElementById('modalOverlay').style.display = 'block';
+    document.getElementById('customizeModal').style.display = 'block';
+  }
+
+  function closeCustomize() {
+    document.getElementById('modalOverlay').style.display = 'none';
+    document.getElementById('customizeModal').style.display = 'none';
+  }
+
+  function openRules() {
+    document.getElementById('modalOverlay').style.display = 'block';
+    document.getElementById('rulesModal').style.display = 'block';
+  }
+
+  function closeRules() {
+    document.getElementById('modalOverlay').style.display = 'none';
+    document.getElementById('rulesModal').style.display = 'none';
+  }
+
+  function closeAllModals() {
+    document.getElementById('modalOverlay').style.display = 'none';
+    document.getElementById('customizeModal').style.display = 'none';
+    document.getElementById('rulesModal').style.display = 'none';
+  }
+
+  function selectFaceStyle(style) {
+    faceStyle = style;
+    document.querySelectorAll('#faceOptions .face-option').forEach(opt => {
+      opt.classList.toggle('selected', opt.dataset.style === style);
+    });
+    invalidateTextureCache();
+  }
+
+  function selectBackStyle(style) {
+    backStyle = style;
+    document.querySelectorAll('#backOptions .face-option').forEach(opt => {
+      opt.classList.toggle('selected', opt.dataset.style === style);
+    });
+    invalidateTextureCache();
+  }
+
+  preloadCustomImages();
+  createDeck();
+  updateDealButton();
+  updateCustomizeButton();
+  render();
+
+  openRules();
+</script>
+</body>
+</html>
